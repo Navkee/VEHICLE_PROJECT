@@ -1,0 +1,29 @@
+image: alpine
+
+stages:
+  - build
+  - test
+  - deploy
+
+build-job:
+  stage: build
+  script:
+    - echo "Installing dependencies"
+    - echo "Building project"
+
+test-job:
+  stage: test
+  script:
+    - echo "Running tests"
+
+pages:
+  stage: deploy
+  script:
+    - mkdir public
+    - cp index.html public/
+   
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
