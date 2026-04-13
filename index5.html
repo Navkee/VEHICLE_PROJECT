@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vehicle Service Center</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 20px; }
+        .module { display: none; padding: 20px; border: 2px solid #000; width: 550px; margin: 0 auto; }
+        .active { display: block; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #000; padding: 8px; }
+        button { padding: 10px; cursor: pointer; margin: 5px; width: 90%; }
+        input { padding: 8px; margin: 5px; width: 85%; }
+        .manager-box { background: #f9f9f9; padding: 10px; border: 1px solid #ccc; margin-bottom: 15px; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <h1>Vehicle Service Pro</h1>
+    <hr>
+
+    <!-- 1. LOGIN -->
+    <div id="login" class="module active">
+        <h2>Login</h2>
+        <input type="text" id="user" placeholder="Username">
+        <input type="password" id="pass" placeholder="Password">
+        <p style="font-size: 11px;">(User: user1/pass1 | Admin: admin/admin123)</p>
+        <button onclick="login()">Sign In</button>
+    </div>
+
+    <!-- 2. SERVICE SELECTION (Dynamic) -->
+    <div id="selection" class="module">
+        <h2>Select Service</h2>
+        <table id="serviceTable">
+            <thead><tr><th>Pick</th><th>Service</th><th>Price</th></tr></thead>
+            <tbody id="serviceList">
+                <!-- Services will be loaded here via JS -->
+            </tbody>
+        </table>
+        <button onclick="goToBooking()">Next</button>
+        <button onclick="showModule('login')">Cancel</button>
+    </div>
+
+    <!-- 3. APPOINTMENT BOOKING -->
+    <div id="booking" class="module">
+        <h2>Booking Details</h2>
+        <p>Selected: <b id="confSvc"></b> (Rs. <span id="confPrice"></span>)</p>
+        <input type="text" id="vNo" placeholder="Vehicle Number (e.g. TN01)">
+        <input type="date" id="vDate">
+        <button onclick="showModule('payment')">Proceed to Payment</button>
+        <button onclick="showModule('selection')">Back</button>
+    </div>
+
+    <!-- 4. PAYMENT -->
+    <div id="payment" class="module">
+        <h2>Payment</h2>
+        <p>Total to Pay: Rs. <b id="finalAmt"></b></p>
+        <button onclick="completePayment()">Pay & Confirm Appointment</button>
+    </div>
+
+    <!-- 5. MANAGER PORTAL -->
+    <div id="manager" class="module">
+        <h2>Manager Portal</h2>
+        
+        <div class="manager-box">
+            <h4>Daily Stats</h4>
+            <p>Total Vehicles: <b id="statCount">0</b></p>
+            <p>Total Revenue: Rs. <b id="statRev">0</b></p>
+        </div>
+
+        <div class="manager-box">
+            <h4>Add New Service</h4>
+            <input type="text" id="newSvcName" placeholder="Service Name" style="width: 45%;">
+            <input type="number" id="newSvcPrice" placeholder="Price" style="width: 35%;">
+            <button onclick="addNewService()" style="width: 90%;">Add to Menu</button>
+        </div>
+
+        <div class="manager-box">
+            <h4>Search Vehicle</h4>
+            <input type="text" id="searchV" placeholder="Vehicle Number">
+            <button onclick="search()" style="width: 90%;">Search Details</button>
+            <div id="res" style="margin-top: 10px; color: blue; font-weight: bold;"></div>
+        </div>
+
+        <button onclick="showModule('login')" style="background: #eee;">Logout</button>
+    </div>
+
+    <script>
+        // Initial Data
+        let services = [
+            { name: "Oil Change", price: 1200 },
+            { name: "Brake Check", price: 500 }
+        ];
+        let appointments = []; 
+        let tempSvc = "";
+        let tempPrice = 0;
+
+        function login() {
+            let u = document.getElementById('user').value;
+            let p = document.getElementById('pass').value;
+            if(u=="admin" && p=="admin123") { updateStats(); showModule('manager'); }
+            else if(u=="user1" && p=="pass1") { renderServices(); showModule('selection'); }
+            else alert("Invalid Login");
+        }
+
+        // Display services in the table
+        function renderServices() {
+            let html = "";
+            services.forEach((s, index) => {
+                html += `<tr>
+                    <td><input type="radio" name="svc" onclick="setTemp('${s.name}', ${s.price})"></td>
+                    <td>${s.name}</td>
+                    <td>${s.price}</td>
+                </tr>`;
+            });
+            document.getElementById('serviceList').innerHTML = html;
+        }
+
+        function setTemp(n, p) {
+            tempSvc = n; tempPrice = p;
+        }
+
+        function goToBooking() {
+            if(!tempSvc) return alert("Select a service");
+            document.getElementById('confSvc').innerText = tempSvc;
+            document.getElementById('confPrice').innerText = tempPrice;
+            document.getElementById('finalAmt').innerText = tempPrice;
+            showModule('booking');
+        }
+
+        function completePayment() {
+            let v = document.getElementById('vNo').value.toUpperCase();
+            let d = document.getElementById('vDate').value;
+            if(!v || !d) return alert("Enter Vehicle Number and Date");
+
+            appointments.push({ vnum: v, service: tempSvc, price: tempPrice, date: d });
+            alert("Booking Confirmed for " + v);
+            
+            // Reset and Logout
+            document.getElementById('vNo').value = "";
+            tempSvc = "";
+            showModule('login');
+        }
+
+        // Manager Logic
+        function addNewService() {
+            let n = document.getElementById('newSvcName').value;
+            let p = document.getElementById('newSvcPrice').value;
+            if(!n || !p) return alert("Enter Service Name and Price");
+            
+            services.push({ name: n, price: parseInt(p) });
+            alert("Service Added Successfully!");
+            document.getElementById('newSvcName').value = "";
+            document.getElementById('newSvcPrice').value = "";
+        }
+
+        function updateStats() {
+            let total = 0;
+            appointments.forEach(a => total += a.price);
+            document.getElementById('statCount').innerText = appointments.length;
+            document.getElementById('statRev').innerText = total;
+        }
+
+        function search() {
+            let searchVal = document.getElementById('searchV').value.toUpperCase();
+            let found = appointments.find(a => a.vnum === searchVal);
+            let display = document.getElementById('res');
+            
+            if(found) {
+                display.innerHTML = `MATCH FOUND:<br>Date: ${found.date}<br>Service: ${found.service}<br>Paid: Rs. ${found.price}`;
+            } else {
+                display.innerText = "No records found.";
+            }
+        }
+
+        function showModule(id) {
+            let mods = document.getElementsByClassName('module');
+            for(let m of mods) m.classList.remove('active');
+            document.getElementById(id).classList.add('active');
+        }
+    </script>
+</body>
+</html>
